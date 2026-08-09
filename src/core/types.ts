@@ -66,3 +66,23 @@ export interface DreamProjectState {
   name: string;
   inspection: ProjectInspection;
 }
+
+export type TaskType = "visual" | "feature" | "architecture" | "maintenance";
+export type GuardrailDecision = "pass" | "warn" | "block";
+
+export interface GuardrailFinding {
+  path: string;
+  risk: RiskLevel;
+  decision: GuardrailDecision;
+  reason: string;
+  matchedPattern?: string;
+}
+
+export interface GuardrailReport {
+  taskType: TaskType;
+  maxFiles: number;
+  proposedFiles: number;
+  blastRadius: GuardrailDecision;
+  overall: GuardrailDecision;
+  findings: GuardrailFinding[];
+}
