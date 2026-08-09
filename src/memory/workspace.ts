@@ -5,7 +5,7 @@ import { exists, readUtf8 } from "../filesystem/read-only.js";
 import { initializeWorkspace, type InitializeResult, type WorkspaceFile } from "../filesystem/safe-write.js";
 import { buildArchitectureSnapshot, defaultProtectedZonePolicy } from "../project/architecture.js";
 
-export const DREAM_VERSION = "0.1.0-alpha.4";
+export const DREAM_VERSION = "0.1.0-alpha.5";
 
 function pretty(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
@@ -42,7 +42,8 @@ export async function createWorkspaceFiles(info: ProjectInspection): Promise<Wor
     { path: ".dream/architecture/invariants.json", content: pretty({ schemaVersion: 1, updatedAt: now, invariants: [] }) },
     { path: ".dream/safety/protected-zones.json", content: pretty(defaultProtectedZonePolicy()) },
     { path: ".dream/safety/intent-lock.json", content: pretty({ schemaVersion: 1, updatedAt: now, activeTask: null, allowed: [], denied: [], status: "unlocked" }) },
-    { path: ".dream/memory/session-summary.json", content: pretty({ schemaVersion: 1, updatedAt: now, summary: "Dream initialized. No project conversation has been summarized yet.", evidence: [] }) }
+    { path: ".dream/memory/session-summary.json", content: pretty({ schemaVersion: 1, updatedAt: now, summary: "Dream initialized. No project conversation has been summarized yet.", evidence: [] }) },
+    { path: ".dream/metrics/token-usage.json", content: pretty({ schemaVersion: 1, updatedAt: now, records: [] }) }
   ];
 }
 
