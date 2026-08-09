@@ -10,6 +10,13 @@ function assertInsideDream(root: string, relativePath: string): string {
   return target;
 }
 
+export async function createDreamStateFile(root: string, relativePath: string, content: string): Promise<void> {
+  const target = assertInsideDream(root, relativePath);
+  if (await exists(target)) throw new Error(`Dream state file already exists: ${relativePath}`);
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, content, { encoding: "utf8", flag: "wx" });
+}
+
 export async function replaceDreamStateFile(root: string, relativePath: string, content: string): Promise<void> {
   const target = assertInsideDream(root, relativePath);
   if (!(await exists(target))) throw new Error(`Dream state file does not exist: ${relativePath}`);
