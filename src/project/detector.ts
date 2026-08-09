@@ -1,9 +1,10 @@
 import path from "node:path";
-import { exists, isDirectory, readUtf8 } from "../filesystem/read-only.js";
+import { exists, isDirectory, listDirectory, readUtf8 } from "../filesystem/read-only.js";
 import type { PackageSummary, ProjectInspection, ProjectLayout } from "../core/types.js";
 
 const ROOT_MARKERS = ["package.json", ".git", "pnpm-workspace.yaml", "turbo.json", "nx.json"];
 const CONFIG_CANDIDATES = ["package.json", "tsconfig.json", "next.config.js", "next.config.mjs", "next.config.ts", "vite.config.js", "vite.config.ts", "tailwind.config.js", "tailwind.config.ts", "eslint.config.js", "eslint.config.mjs", "eslint.config.ts", "pnpm-workspace.yaml", "turbo.json", "nx.json"];
+const IGNORED_TOP_LEVEL = new Set(["node_modules", "dist", "build", ".next", ".git", ".dream"]);
 
 interface PackageJson {
   name?: string;
@@ -65,6 +66,16 @@ async function layout(root: string): Promise<{ layout: ProjectLayout; frontendPa
   return { layout: "unknown" };
 }
 
+async function topLevelDirectories(root: string): Promise<string[]> {
+  const entries = await listDirectory(root);
+  const directories: string[] = [];
+  for (const entry of entries.sort()) {
+    if (IGNORED_TOP_LEVEL.has(entry)) continue;
+    if (await isDirectory(path.join(root, entry))) directories.push(entry);
+  }
+  return directories;
+}
+
 export async function inspectProject(start = process.cwd()): Promise<ProjectInspection> {
   const root = await findProjectRoot(start);
   const layoutInfo = await layout(root);
@@ -88,6 +99,7 @@ export async function inspectProject(start = process.cwd()): Promise<ProjectInsp
     hasGit: await exists(path.join(root, ".git")),
     hasTailwind: packages.has("tailwindcss") || configFiles.some((f) => f.startsWith("tailwind.config")),
     configFiles,
+    topLevelDirectories: await topLevelDirectories(root),
     package: rootPkg,
     zeroWriteGuarantee: true,
     inspectedAt: new Date().toISOString()
