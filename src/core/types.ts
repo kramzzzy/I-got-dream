@@ -86,3 +86,17 @@ export interface GuardrailReport {
   overall: GuardrailDecision;
   findings: GuardrailFinding[];
 }
+
+export interface IntentLockState {
+  schemaVersion: 1;
+  updatedAt: string;
+  status: "locked" | "unlocked";
+  activeTask: null | {
+    id: string;
+    type: TaskType;
+    description: string;
+    createdAt: string;
+  };
+  allowed: string[];
+  denied: string[];
+}
