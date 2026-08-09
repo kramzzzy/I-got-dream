@@ -15,15 +15,25 @@ This is useful for sizing the opportunity, but it is **not a claim about the act
 
 The current heuristic uses roughly `1 token ≈ 4 UTF-8 characters`. Real tokenizers vary by model and content.
 
-## Simple comparison graph
+## Colored pre-assessment graph
 
-Illustrative shape only — values are generated per project by the CLI:
+![Dream token context pre-assessment](docs/token-savings-preassessment.svg)
+
+Current Dream-source verification example:
+
+- Without Dream: **17,964 estimated tokens**
+- With Dream: **7,931 estimated tokens**
+- Potential reduction: **10,033 estimated tokens / 55.9%**
+
+> **PRE-ASSESSMENT ONLY:** these figures are heuristic estimates from the current Dream source tree, not measured provider usage or a product-performance claim.
+
+The CLI also renders a terminal-friendly bar comparison:
 
 ```text
 Token context
 
 Without Dream  ██████████████████████████████  naive full-project baseline
-With Dream     ██████                          capsule + relevant task files
+With Dream     █████████████                  capsule + relevant task files
                └──────────────────────────────
                lower repeated context is the goal
 ```
