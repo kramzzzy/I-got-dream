@@ -4,25 +4,24 @@
 
 I Got Dream is a local-first human–AI creation system. Dream is being built to understand human desire, preserve project truth, coordinate AI execution, and protect real code through explicit architecture and safety boundaries.
 
-## Alpha 0.1.0-alpha.2 — Persistent Project Truth
+## Alpha 0.1.0-alpha.3 — Guardrail Foundation
 
 Implemented:
 
-- `dream inspect` — read-only project inspection
-- `dream inspect --json` — machine-readable live project inspection
+- `dream inspect` / `dream inspect --json` — read-only project inspection
 - `dream doctor` — local prerequisite and Dream-state checks
-- `dream init --dry-run` — preview the persistent Dream workspace with zero writes
+- `dream init --dry-run` — zero-write workspace preview
 - `dream init` — atomically create a new `.dream/` workspace
-- `dream status` — compare stored high-level truth with the current project without rewriting it
-- `dream recall` — produce a compact persistent context capsule
-- `dream recall --json` — machine-readable context capsule for future AI adapters
+- `dream status` — compare stored truth with current project without rewriting it
+- `dream recall` / `dream recall --json` — compact persistent context capsule
 - `dream audit` — foundation health checks
-- unified, separated frontend/backend, and basic monorepo detection
-- framework/package-manager/Tailwind/TypeScript/Git detection
-- top-level project-area inventory
+- `dream guard --type <kind> <paths...>` — pre-execution path-risk and blast-radius evaluation
+- project layout, framework, package-manager, Tailwind, TypeScript, Git, and top-level-area detection
 - persistent project identity, progress, decisions, architecture, invariants, protected zones, intent lock, and memory summary slots
-- explicit architecture unknowns instead of fabricated business relationships
-- atomic/idempotent initialization that refuses to overwrite an existing `.dream/` directory
+- architecture snapshots that distinguish confirmed/inferred knowledge and preserve explicit unknowns
+- atomic/idempotent initialization that refuses to overwrite existing `.dream/` state
+- GREEN/YELLOW/ORANGE/RED path risk classification
+- task-specific blast-radius budgets for visual, feature, architecture, and maintenance work
 
 ## Local test
 
@@ -34,13 +33,15 @@ npm link
 dream --help
 dream doctor
 dream inspect
-dream inspect --json
 dream init --dry-run
 dream init
 dream status
 dream recall
-dream recall --json
 dream audit
+
+dream guard --type visual src/components/button.tsx
+dream guard --type visual src/components/button.tsx src/auth/session.ts
+dream guard --type feature --json prisma/schema.prisma
 ```
 
 To remove the global development link later:
@@ -51,10 +52,8 @@ npm unlink -g i-got-dream
 
 ## Current safety boundary
 
-`dream inspect`, `dream doctor`, `dream status`, `dream recall`, `dream audit`, and `dream init --dry-run` are read-only.
+Most Dream commands remain read-only. `dream init` has one narrowly scoped write permission: it may create a **new** `.dream/` directory inside the detected project root. It refuses overwrite.
 
-`dream init` has one narrowly scoped write permission: it may create a **new** `.dream/` directory inside the detected project root. It writes through a temporary workspace and then atomically renames it into place. If `.dream/` already exists, initialization refuses to overwrite it.
+`dream guard` is also read-only. It evaluates a proposed file set and returns PASS, WARN, or BLOCK. It does not apply changes.
 
 Dream still has **no permission to modify application source code** in this milestone.
-
-This is deliberate: Dream must maintain trustworthy project memory before it earns broader execution authority.
