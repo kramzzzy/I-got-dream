@@ -10,6 +10,7 @@ async function unifiedFixture(): Promise<string> {
   await writeFile(path.join(root, "package.json"), JSON.stringify({ name: "fixture", dependencies: { next: "15.0.0", react: "19.0.0" }, devDependencies: { typescript: "5.8.3", tailwindcss: "4.0.0" } }));
   await writeFile(path.join(root, "package-lock.json"), "{}");
   await writeFile(path.join(root, "tsconfig.json"), "{}");
+  await mkdir(path.join(root, "src"));
   await mkdir(path.join(root, ".git"));
   return root;
 }
@@ -24,6 +25,7 @@ test("detects a unified Next.js project without writes", async () => {
   assert.equal(result.zeroWriteGuarantee, true);
   assert.ok(result.frameworks.includes("Next.js"));
   assert.ok(result.languages.includes("TypeScript"));
+  assert.ok(result.topLevelDirectories.includes("src"));
 });
 
 test("detects separated frontend/backend relationships", async () => {

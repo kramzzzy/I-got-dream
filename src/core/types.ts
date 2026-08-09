@@ -1,4 +1,5 @@
 export type ProjectLayout = "unified" | "separated" | "monorepo" | "unknown";
+export type RiskLevel = "green" | "yellow" | "orange" | "red";
 
 export interface PackageSummary {
   name?: string;
@@ -19,6 +20,7 @@ export interface ProjectInspection {
   hasGit: boolean;
   hasTailwind: boolean;
   configFiles: string[];
+  topLevelDirectories: string[];
   package: PackageSummary | null;
   zeroWriteGuarantee: true;
   inspectedAt: string;
@@ -28,4 +30,39 @@ export interface DoctorCheck {
   name: string;
   status: "pass" | "warn" | "fail";
   detail: string;
+}
+
+export interface ArchitectureArea {
+  name: string;
+  path: string;
+  kind: "frontend" | "backend" | "shared" | "application" | "package" | "unknown";
+  confidence: "confirmed" | "inferred";
+}
+
+export interface ArchitectureSnapshot {
+  schemaVersion: 1;
+  capturedAt: string;
+  layout: ProjectLayout;
+  frameworks: string[];
+  areas: ArchitectureArea[];
+  relationships: Array<{ from: string; to: string; type: string; confidence: "confirmed" | "inferred" }>;
+  unknowns: string[];
+}
+
+export interface ProtectedZonePolicy {
+  schemaVersion: 1;
+  generatedAt: string;
+  defaultRisk: RiskLevel;
+  zones: Array<{ pattern: string; risk: RiskLevel; reason: string }>;
+}
+
+export interface DreamProjectState {
+  schemaVersion: 1;
+  dreamVersion: string;
+  projectId: string;
+  createdAt: string;
+  updatedAt: string;
+  root: string;
+  name: string;
+  inspection: ProjectInspection;
 }
