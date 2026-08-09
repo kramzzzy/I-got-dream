@@ -4,56 +4,33 @@
 
 I Got Dream is a local-first human–AI creation system. Dream is being built to understand human desire, preserve project truth, coordinate AI execution, and protect real code through explicit architecture and safety boundaries.
 
-## Alpha 0.1.0-alpha.3 — Guardrail Foundation
+## Alpha 0.1.0-alpha.4 — Intent-Locked Guardrails
 
 Implemented:
-
-- `dream inspect` / `dream inspect --json` — read-only project inspection
-- `dream doctor` — local prerequisite and Dream-state checks
-- `dream init --dry-run` — zero-write workspace preview
-- `dream init` — atomically create a new `.dream/` workspace
-- `dream status` — compare stored truth with current project without rewriting it
-- `dream recall` / `dream recall --json` — compact persistent context capsule
-- `dream audit` — foundation health checks
-- `dream guard --type <kind> <paths...>` — pre-execution path-risk and blast-radius evaluation
-- project layout, framework, package-manager, Tailwind, TypeScript, Git, and top-level-area detection
-- persistent project identity, progress, decisions, architecture, invariants, protected zones, intent lock, and memory summary slots
-- architecture snapshots that distinguish confirmed/inferred knowledge and preserve explicit unknowns
-- atomic/idempotent initialization that refuses to overwrite existing `.dream/` state
-- GREEN/YELLOW/ORANGE/RED path risk classification
-- task-specific blast-radius budgets for visual, feature, architecture, and maintenance work
-
-## Local test
+- read-only project inspection, status, recall, doctor, and audit
+- atomic `.dream/` initialization with no overwrite
+- persistent project truth and architecture snapshots
+- GREEN/YELLOW/ORANGE/RED risk classification
+- task-specific blast-radius PASS/WARN/BLOCK checks
+- `dream task start --type <kind> <description>` persistent Intent Lock
+- `dream task show` and `dream task clear`
+- `dream guard` automatically inherits the active task type
+- explicit task-type drift rejection
+- versioned `.dream/history/` backups before Dream-owned state changes
 
 ```bash
 npm install
 npm run check
 npm link
 
-dream --help
-dream doctor
-dream inspect
-dream init --dry-run
 dream init
-dream status
-dream recall
-dream audit
-
-dream guard --type visual src/components/button.tsx
-dream guard --type visual src/components/button.tsx src/auth/session.ts
-dream guard --type feature --json prisma/schema.prisma
-```
-
-To remove the global development link later:
-
-```bash
-npm unlink -g i-got-dream
+dream task start --type visual "Redesign landing page"
+dream guard src/components/hero.tsx
+dream guard src/auth/session.ts
+dream task show
+dream task clear
 ```
 
 ## Current safety boundary
 
-Most Dream commands remain read-only. `dream init` has one narrowly scoped write permission: it may create a **new** `.dream/` directory inside the detected project root. It refuses overwrite.
-
-`dream guard` is also read-only. It evaluates a proposed file set and returns PASS, WARN, or BLOCK. It does not apply changes.
-
-Dream still has **no permission to modify application source code** in this milestone.
+Dream may create and version its own `.dream/` state. It still has **no authority to modify application source code**. Guardrails evaluate proposed changes before future Codex, Claude Code, IDE, or other execution adapters receive them.
