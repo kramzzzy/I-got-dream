@@ -4,7 +4,7 @@
 
 I Got Dream is a local-first human–AI creation system. Dream is being built to understand human desire, preserve project truth, coordinate AI execution, and protect real code through explicit architecture and safety boundaries.
 
-## Alpha 0.1.0-alpha.4 — Intent-Locked Guardrails
+## Alpha 0.1.0-alpha.5 — Token Intelligence
 
 Implemented:
 - read-only project inspection, status, recall, doctor, and audit
@@ -12,11 +12,11 @@ Implemented:
 - persistent project truth and architecture snapshots
 - GREEN/YELLOW/ORANGE/RED risk classification
 - task-specific blast-radius PASS/WARN/BLOCK checks
-- `dream task start --type <kind> <description>` persistent Intent Lock
-- `dream task show` and `dream task clear`
-- `dream guard` automatically inherits the active task type
-- explicit task-type drift rejection
+- persistent Intent Lock and task-type drift rejection
 - versioned `.dream/history/` backups before Dream-owned state changes
+- **token pre-assessment** with a simple Without Dream vs With Dream terminal graph
+- measured A/B token-usage recording and reporting
+- token metrics stored only inside `.dream/metrics/`
 
 ```bash
 npm install
@@ -26,11 +26,22 @@ npm link
 dream init
 dream task start --type visual "Redesign landing page"
 dream guard src/components/hero.tsx
-dream guard src/auth/session.ts
-dream task show
-dream task clear
+
+# Pre-assess possible context-token savings
+dream tokens estimate
+dream tokens estimate --type architecture --json
+
+# After a matched A/B test, record real provider usage
+dream tokens record --without 120000 --with 24000 --label test-01 --provider openai --type visual
+dream tokens report
 ```
+
+## Token Intelligence
+
+The pre-assessment is explicitly a **heuristic**, not a measured claim. It uses a transparent naive full-context baseline and compares that with Dream's compact persistent context plus a task-relevant file budget. It does not claim that existing coding agents load whole repositories.
+
+Real measurements are stored separately and become the evidence we use for future product claims. See `TOKEN_INTELLIGENCE.md`.
 
 ## Current safety boundary
 
-Dream may create and version its own `.dream/` state. It still has **no authority to modify application source code**. Guardrails evaluate proposed changes before future Codex, Claude Code, IDE, or other execution adapters receive them.
+Dream may create and version its own `.dream/` state. It still has **no authority to modify application source code**. Token estimates are read-only; measured token records write only to Dream-owned `.dream/metrics/` state.
