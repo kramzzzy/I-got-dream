@@ -1,6 +1,6 @@
 {
   "name": "i-got-dream",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "description": "Local-first human–AI creation orchestration and project intelligence CLI.",
   "type": "module",
   "bin": {
