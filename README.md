@@ -40,6 +40,10 @@ dream tokens report
 
 The pre-assessment is explicitly a **heuristic**, not a measured claim. It uses a transparent naive full-context baseline and compares that with Dream's compact persistent context plus a task-relevant file budget. It does not claim that existing coding agents load whole repositories.
 
+![Dream token context pre-assessment](docs/token-savings-preassessment.svg)
+
+Current source-tree pre-assessment: **17,964 estimated tokens without Dream vs 7,931 with Dream**, representing a **55.9% potential reduction**. These values are pre-assessment estimates only; real A/B measurements will replace them as evidence becomes available.
+
 Real measurements are stored separately and become the evidence we use for future product claims. See `TOKEN_INTELLIGENCE.md`.
 
 ## Current safety boundary
