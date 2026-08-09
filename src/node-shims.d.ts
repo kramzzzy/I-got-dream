@@ -19,10 +19,16 @@ declare module "node:fs/promises" {
   export const mkdtemp: any;
   export const mkdir: any;
   export const writeFile: any;
+  export const rename: any;
+  export const rm: any;
 }
 
 declare module "node:child_process" {
   export const spawnSync: any;
+}
+
+declare module "node:crypto" {
+  export const randomUUID: any;
 }
 
 declare module "node:assert/strict" {
