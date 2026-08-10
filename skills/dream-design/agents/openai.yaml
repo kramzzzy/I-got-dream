@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dream Design"
+  short_description: "Intentional project-aware interface design"
+  default_prompt: "Use $dream-design to design and implement a distinctive interface for this project."

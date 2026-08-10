@@ -11,6 +11,7 @@ import type { TaskType } from "./core/types.js";
 import { formatPreAssessment, formatTokenUsageReport, preAssessTokenSavings, recordTokenUsage, tokenUsageReport } from "./token-intelligence/engine.js";
 import { exists } from "./filesystem/read-only.js";
 import { DreamAgent, disconnectProvider, loadProvider, providerName, providerReady, setupProvider } from "./ai/provider.js";
+import { dreamDesignSkillPath, installDreamDesignSkill } from "./skills/install.js";
 
 const VALID_TASK_TYPES: TaskType[] = ["visual", "feature", "architecture", "maintenance"];
 const PROJECT_ROOT_MARKERS = ["package.json", ".git", "pnpm-workspace.yaml", "turbo.json", "nx.json"];
@@ -24,7 +25,9 @@ function help(): string {
     "  setup              Choose ChatGPT or an API provider",
     "  login              Sign in with a ChatGPT subscription",
     "  logout             Disconnect the active AI provider",
-    "  provider           Show the active AI provider"
+    "  provider           Show the active AI provider",
+    "  skill install      Install Dream Design into .agents/skills",
+    "  skill path         Show the project skill destination"
   ].join("\n");
   return baseHelp().replace("\n\nOptions:", `\n${providerCommands}\n\nOptions:`);
 }
@@ -71,6 +74,7 @@ function commandExists(command: string): boolean {
     "login",
     "logout",
     "provider",
+    "skill",
     "help",
     "home",
     "exit",
@@ -157,6 +161,16 @@ async function runCommand(args: string[]): Promise<number> {
   }
 
   const [command] = args;
+  if (command === "skill") {
+    const action = args[1] || "install";
+    if (action === "install") return installDreamDesignSkill(args.includes("--force"));
+    if (action === "path") {
+      console.log(dreamDesignSkillPath());
+      return 0;
+    }
+    console.error("Usage: dream skill <install|path> [--force]");
+    return 2;
+  }
   if (command === "setup") {
     await setupProvider();
     return 0;
