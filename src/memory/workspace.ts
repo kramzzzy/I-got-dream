@@ -5,7 +5,7 @@ import { exists, readUtf8 } from "../filesystem/read-only.js";
 import { initializeWorkspace, type InitializeResult, type WorkspaceFile } from "../filesystem/safe-write.js";
 import { buildArchitectureSnapshot, defaultProtectedZonePolicy } from "../project/architecture.js";
 
-export const DREAM_VERSION = "0.1.0-alpha.5";
+export const DREAM_VERSION = "0.1.0-alpha.6";
 
 function pretty(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
