@@ -4,7 +4,7 @@
 
 I Got Dream is a local-first human–AI creation system. Dream is being built to understand human desire, preserve project truth, coordinate AI execution, and protect real code through explicit architecture and safety boundaries.
 
-## Alpha 0.1.0-alpha.5 — Token Intelligence
+## Alpha 0.1.0-alpha.6 — Token Intelligence
 
 Implemented:
 - read-only project inspection, status, recall, doctor, and audit
@@ -21,7 +21,7 @@ Implemented:
 ```bash
 npm install
 npm run check
-npm link
+npm run release:artifact
 
 dream init
 dream task start --type visual "Redesign landing page"
@@ -34,6 +34,60 @@ dream tokens estimate --type architecture --json
 # After a matched A/B test, record real provider usage
 dream tokens record --without 120000 --with 24000 --label test-01 --provider openai --type visual
 dream tokens report
+```
+
+## Windows installation
+
+### 1) Build a release artifact (tarball)
+
+```bash
+npm install
+npm run release:artifact
+```
+
+This creates `release/i-got-dream-<version>.tgz` for shipping.
+
+### 2) Install from the release artifact (Windows)
+
+```bat
+install.cmd
+```
+
+or
+
+```powershell
+.\install.ps1
+```
+
+Optional: `install.cmd 0.1.0-alpha.6` if you want to target a specific version.
+
+### Uninstall
+
+```bat
+uninstall.cmd
+```
+
+or
+
+```powershell
+.\uninstall.ps1
+```
+
+## CLI usage
+
+```bash
+# interactive home screen (default)
+dream
+
+# explicit help (still supported)
+dream --help
+
+# direct command mode
+dream init
+dream inspect
+dream status
+dream task start --type visual "Redesign the landing page"
+dream guard src/components/hero.tsx
 ```
 
 ## Token Intelligence
