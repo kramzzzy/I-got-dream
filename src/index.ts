@@ -11,7 +11,7 @@ import { clearIntentLock, loadIntentLock, resolveTaskType, startIntentLock } fro
 import type { TaskType } from "./core/types.js";
 import { formatPreAssessment, formatTokenUsageReport, preAssessTokenSavings, recordTokenUsage, tokenUsageReport } from "./token-intelligence/engine.js";
 import { exists } from "./filesystem/read-only.js";
-import { DreamAgent, disconnectProvider, loadProvider, providerModel, providerName, providerReady, setupProvider, updateProviderModel } from "./ai/provider.js";
+import { DreamAgent, disconnectProvider, loadProvider, providerModel, providerName, providerReady, providerReasoning, selectProviderModel, setupProvider, updateProviderModel } from "./ai/provider.js";
 import { dreamDesignSkillPath, installDreamDesignSkill } from "./skills/install.js";
 
 const VALID_TASK_TYPES: TaskType[] = ["visual", "feature", "architecture", "maintenance"];
@@ -27,7 +27,9 @@ function help(): string {
     "  login              Sign in with a ChatGPT subscription",
     "  logout             Disconnect the active AI provider",
     "  provider           Show the active AI provider",
-    "  model [id|default] Show or change the active AI model",
+    "  model              Select the active AI model and reasoning",
+    "  model current      Show the active model and reasoning",
+    "  model <id> [level] Set a model directly",
     "  update             Install the newest Dream release",
     "  skill install      Install Dream Design into .agents/skills",
     "  skill path         Show the project skill destination"
@@ -40,8 +42,9 @@ function slashHelp(): string {
     "Dream commands",
     "",
     "  /                         Show this command list",
-    "  /model                    Show the active model",
-    "  /model <model-id>         Change the active model",
+    "  /model                    Select model and reasoning from a menu",
+    "  /model current            Show the active model and reasoning",
+    "  /model <id> [level]       Set a model directly",
     "  /model default            Use the provider default model",
     "  /update                   Install the newest Dream release",
     "  /provider                 Show the connected provider",
@@ -239,12 +242,20 @@ async function runCommand(args: string[]): Promise<number> {
       return 1;
     }
     if (!args[1]) {
-      console.log(`Provider: ${providerName(provider)}`);
-      console.log(`Model: ${providerModel(provider)}`);
+      const updated = await selectProviderModel(provider);
+      console.log(`Model changed to: ${providerModel(updated)}`);
+      console.log(`Reasoning: ${providerReasoning(updated)}`);
       return 0;
     }
-    const updated = await updateProviderModel(args.slice(1).join(" "));
+    if (args[1] === "current") {
+      console.log(`Provider: ${providerName(provider)}`);
+      console.log(`Model: ${providerModel(provider)}`);
+      console.log(`Reasoning: ${providerReasoning(provider)}`);
+      return 0;
+    }
+    const updated = await updateProviderModel(args[1], args[2]);
     console.log(`Model changed to: ${providerModel(updated)}`);
+    console.log(`Reasoning: ${providerReasoning(updated)}`);
     return 0;
   }
   if (command === "update") return updateDream();
@@ -420,7 +431,7 @@ async function runHome(): Promise<void> {
       return runHome();
     }
     const code = await runCommand(parts);
-    if (parts[0] === "model" && parts.length > 1 && code === 0) {
+    if (parts[0] === "model" && parts[1] !== "current" && code === 0) {
       const updated = await loadProvider();
       if (updated) agent = new DreamAgent(updated, process.cwd());
     }

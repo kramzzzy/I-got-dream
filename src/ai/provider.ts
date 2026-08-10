@@ -16,7 +16,17 @@ export type ProviderId = "chatgpt" | "openai" | "anthropic" | "google" | "openro
 export type ProviderConfig = {
   provider: ProviderId;
   model?: string;
+  reasoningEffort?: string;
   apiKey?: string;
+};
+
+type CodexCatalogModel = {
+  slug: string;
+  display_name: string;
+  description?: string;
+  visibility?: string;
+  default_reasoning_level?: string;
+  supported_reasoning_levels?: Array<{ effort: string; description?: string }>;
 };
 
 const DREAM_HOME = path.join(homedir(), ".dream");
@@ -54,6 +64,27 @@ function runCodexCommand(args: string[], inherit = true): Promise<number> {
   });
 }
 
+function loadCodexModelCatalog(): Promise<CodexCatalogModel[]> {
+  return new Promise((resolve, reject) => {
+    const child = spawn((process as any).execPath, [codexCliPath(), "debug", "models"], {
+      stdio: ["ignore", "pipe", "ignore"],
+      windowsHide: true
+    });
+    let output = "";
+    child.stdout?.on("data", (chunk) => { output += String(chunk); });
+    child.once("error", reject);
+    child.once("exit", (code) => {
+      if (code !== 0) return reject(new Error("Could not load models from Codex."));
+      try {
+        const catalog = JSON.parse(output) as { models?: CodexCatalogModel[] };
+        resolve((catalog.models ?? []).filter((model) => model.visibility === "list"));
+      } catch {
+        reject(new Error("Codex returned an unreadable model catalog."));
+      }
+    });
+  });
+}
+
 async function saveProvider(config: ProviderConfig): Promise<void> {
   await mkdir(DREAM_HOME, { recursive: true });
   await writeFile(PROVIDER_FILE, `${JSON.stringify(config, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
@@ -73,17 +104,54 @@ export function providerModel(config: ProviderConfig | undefined): string {
   return config?.model ?? "provider default";
 }
 
-export async function updateProviderModel(model: string): Promise<ProviderConfig | undefined> {
+export function providerReasoning(config: ProviderConfig | undefined): string {
+  return config?.reasoningEffort ?? "provider default";
+}
+
+export async function updateProviderModel(model: string, reasoningEffort?: string): Promise<ProviderConfig | undefined> {
   const config = await loadProvider();
   if (!config) return undefined;
 
   const requested = model.trim();
   const updated: ProviderConfig = requested.toLowerCase() === "default"
     ? { provider: config.provider, ...(config.apiKey ? { apiKey: config.apiKey } : {}) }
-    : { ...config, model: requested };
+    : { ...config, model: requested, ...(reasoningEffort ? { reasoningEffort } : {}) };
 
   await saveProvider(updated);
   return updated;
+}
+
+export async function selectProviderModel(config: ProviderConfig): Promise<ProviderConfig> {
+  if (config.provider !== "chatgpt") {
+    const model = await input({ message: "Model", default: config.model });
+    return (await updateProviderModel(model)) ?? config;
+  }
+
+  const models = await loadCodexModelCatalog();
+  if (models.length === 0) throw new Error("No selectable Codex models are available for this account.");
+  const model = await select<string>({
+    message: "Choose a model",
+    choices: models.map((item) => ({
+      name: `${item.display_name}${item.description ? ` - ${item.description}` : ""}`,
+      value: item.slug
+    })),
+    default: models.some((item) => item.slug === config.model) ? config.model : undefined
+  });
+  const selected = models.find((item) => item.slug === model)!;
+  const levels = selected.supported_reasoning_levels ?? [];
+  const reasoningEffort = levels.length > 0
+    ? await select<string>({
+        message: "Choose reasoning level",
+        choices: levels.map((level) => ({
+          name: `${level.effort}${level.description ? ` - ${level.description}` : ""}`,
+          value: level.effort
+        })),
+        default: levels.some((level) => level.effort === config.reasoningEffort)
+          ? config.reasoningEffort
+          : selected.default_reasoning_level
+      })
+    : undefined;
+  return (await updateProviderModel(model, reasoningEffort)) ?? config;
 }
 
 export function providerName(config: ProviderConfig | undefined): string {
@@ -154,7 +222,9 @@ export class DreamAgent {
 
   private async chatWithCodex(prompt: string): Promise<void> {
     if (!this.codexThread) {
-      const codex = new Codex();
+      const codex = new Codex(this.config.reasoningEffort
+        ? { config: { model_reasoning_effort: this.config.reasoningEffort } }
+        : {});
       this.codexThread = codex.startThread({
         workingDirectory: this.workingDirectory,
         skipGitRepoCheck: true,
