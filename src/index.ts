@@ -425,7 +425,7 @@ async function runHome(): Promise<void> {
       rl.prompt();
       continue;
     }
-    if (parts[0] === "setup" || parts[0] === "login" || parts[0] === "logout") {
+    if (parts[0] === "setup" || parts[0] === "login" || parts[0] === "logout" || (parts[0] === "model" && parts.length === 1)) {
       rl.close();
       await runCommand(parts);
       return runHome();
