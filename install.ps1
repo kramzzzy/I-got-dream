@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$DreamVersion = "0.1.0-alpha.9"
+$DreamVersion = "0.1.0-alpha.10"
 $DreamPackage = "i-got-dream-$DreamVersion.tgz"
 $DreamPackageUrl = "https://github.com/kramzzzy/I-got-dream/releases/download/v$DreamVersion/$DreamPackage"
 $DreamTempFile = Join-Path ([System.IO.Path]::GetTempPath()) $DreamPackage
