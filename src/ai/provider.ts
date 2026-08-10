@@ -69,6 +69,23 @@ export async function loadProvider(): Promise<ProviderConfig | undefined> {
   }
 }
 
+export function providerModel(config: ProviderConfig | undefined): string {
+  return config?.model ?? "provider default";
+}
+
+export async function updateProviderModel(model: string): Promise<ProviderConfig | undefined> {
+  const config = await loadProvider();
+  if (!config) return undefined;
+
+  const requested = model.trim();
+  const updated: ProviderConfig = requested.toLowerCase() === "default"
+    ? { provider: config.provider, ...(config.apiKey ? { apiKey: config.apiKey } : {}) }
+    : { ...config, model: requested };
+
+  await saveProvider(updated);
+  return updated;
+}
+
 export function providerName(config: ProviderConfig | undefined): string {
   return config ? PROVIDER_NAMES[config.provider] : "Not connected";
 }
@@ -142,7 +159,8 @@ export class DreamAgent {
         workingDirectory: this.workingDirectory,
         skipGitRepoCheck: true,
         sandboxMode: "workspace-write",
-        approvalPolicy: "never"
+        approvalPolicy: "never",
+        ...(this.config.model ? { model: this.config.model } : {})
       });
     }
     console.log("\nDream is working...\n");

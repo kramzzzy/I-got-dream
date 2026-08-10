@@ -10,7 +10,7 @@ import { clearIntentLock, loadIntentLock, resolveTaskType, startIntentLock } fro
 import type { TaskType } from "./core/types.js";
 import { formatPreAssessment, formatTokenUsageReport, preAssessTokenSavings, recordTokenUsage, tokenUsageReport } from "./token-intelligence/engine.js";
 import { exists } from "./filesystem/read-only.js";
-import { DreamAgent, disconnectProvider, loadProvider, providerName, providerReady, setupProvider } from "./ai/provider.js";
+import { DreamAgent, disconnectProvider, loadProvider, providerModel, providerName, providerReady, setupProvider, updateProviderModel } from "./ai/provider.js";
 import { dreamDesignSkillPath, installDreamDesignSkill } from "./skills/install.js";
 
 const VALID_TASK_TYPES: TaskType[] = ["visual", "feature", "architecture", "maintenance"];
@@ -26,10 +26,30 @@ function help(): string {
     "  login              Sign in with a ChatGPT subscription",
     "  logout             Disconnect the active AI provider",
     "  provider           Show the active AI provider",
+    "  model [id|default] Show or change the active AI model",
     "  skill install      Install Dream Design into .agents/skills",
     "  skill path         Show the project skill destination"
   ].join("\n");
   return baseHelp().replace("\n\nOptions:", `\n${providerCommands}\n\nOptions:`);
+}
+
+function slashHelp(): string {
+  return [
+    "Dream commands",
+    "",
+    "  /                         Show this command list",
+    "  /model                    Show the active model",
+    "  /model <model-id>         Change the active model",
+    "  /model default            Use the provider default model",
+    "  /provider                 Show the connected provider",
+    "  /setup                    Connect or change AI provider",
+    "  /status                   Show project status",
+    "  /inspect                  Inspect the current project",
+    "  /home                     Redraw Dream home",
+    "  /clear                    Clear the screen",
+    "  /help                     Show the full command reference",
+    "  /exit                     Exit Dream"
+  ].join("\n");
 }
 
 function explicitTaskType(args: string[]): TaskType | undefined {
@@ -74,6 +94,7 @@ function commandExists(command: string): boolean {
     "login",
     "logout",
     "provider",
+    "model",
     "skill",
     "help",
     "home",
@@ -186,6 +207,21 @@ async function runCommand(args: string[]): Promise<number> {
   if (command === "provider") {
     const provider = await loadProvider();
     console.log(`${providerName(provider)} - ${await providerReady(provider) ? "connected" : "not connected"}`);
+    return 0;
+  }
+  if (command === "model") {
+    const provider = await loadProvider();
+    if (!provider) {
+      console.error("No AI provider is connected. Run `dream setup`.");
+      return 1;
+    }
+    if (!args[1]) {
+      console.log(`Provider: ${providerName(provider)}`);
+      console.log(`Model: ${providerModel(provider)}`);
+      return 0;
+    }
+    const updated = await updateProviderModel(args.slice(1).join(" "));
+    console.log(`Model changed to: ${providerModel(updated)}`);
     return 0;
   }
   if (command === "inspect") {
@@ -308,39 +344,45 @@ async function runHome(): Promise<void> {
   let provider = await loadProvider();
   if (!provider) provider = await setupProvider();
   if (!provider) return;
-  const agent = new DreamAgent(provider, process.cwd());
+  let agent = new DreamAgent(provider, process.cwd());
   const rl = createInterface({ input: (process as any).stdin, output: (process as any).stdout, prompt: "dream > " });
   for await (const line of rl) {
     const input = line.trim();
-    if (!input) {
+    if (input === "/" || input === "/commands") {
+      console.log(`\n${slashHelp()}\n`);
       rl.prompt();
       continue;
     }
-    if (input === "exit" || input === "quit") break;
-    if (input === "clear") {
+    const effectiveInput = input.startsWith("/") ? input.slice(1).trim() : input;
+    if (!effectiveInput) {
+      rl.prompt();
+      continue;
+    }
+    if (effectiveInput === "exit" || effectiveInput === "quit") break;
+    if (effectiveInput === "clear") {
       console.clear();
       await printHome();
       rl.prompt();
       continue;
     }
-    if (input === "home") {
+    if (effectiveInput === "home") {
       await printHome();
       rl.prompt();
       continue;
     }
-    if (input === "help") {
+    if (effectiveInput === "help") {
       console.log(help());
       rl.prompt();
       continue;
     }
-    const parts = parseInput(input);
+    const parts = parseInput(effectiveInput);
     if (parts.length === 0) {
       rl.prompt();
       continue;
     }
     if (!commandExists(parts[0] || "")) {
       try {
-        await agent.chat(input);
+        await agent.chat(effectiveInput);
       } catch (error) {
         console.error(`Dream AI failed: ${error instanceof Error ? error.message : error}`);
         console.log("Run `dream setup` to reconnect or choose another provider.");
@@ -354,6 +396,10 @@ async function runHome(): Promise<void> {
       return runHome();
     }
     const code = await runCommand(parts);
+    if (parts[0] === "model" && parts.length > 1 && code === 0) {
+      const updated = await loadProvider();
+      if (updated) agent = new DreamAgent(updated, process.cwd());
+    }
     if (code !== 0) console.log(`Command returned exit code ${code}.`);
     rl.prompt();
   }
