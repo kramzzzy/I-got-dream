@@ -185,6 +185,8 @@ async function printHome(): Promise<void> {
   console.log(`Intent Lock  ${intent}`);
   console.log(`Token Data   ${tokenData}`);
   console.log(`AI Provider  ${connected ? "â—" : "â—‹"} ${providerName(provider)}`);
+  console.log(`AI Model     ${providerModel(provider)}`);
+  console.log(`Reasoning    ${providerReasoning(provider)}`);
   console.log("\n────────────────────────────────────────────\n");
 
   if (!detected) {
