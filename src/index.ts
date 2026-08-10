@@ -10,12 +10,23 @@ import { clearIntentLock, loadIntentLock, resolveTaskType, startIntentLock } fro
 import type { TaskType } from "./core/types.js";
 import { formatPreAssessment, formatTokenUsageReport, preAssessTokenSavings, recordTokenUsage, tokenUsageReport } from "./token-intelligence/engine.js";
 import { exists } from "./filesystem/read-only.js";
+import { DreamAgent, disconnectProvider, loadProvider, providerName, providerReady, setupProvider } from "./ai/provider.js";
 
 const VALID_TASK_TYPES: TaskType[] = ["visual", "feature", "architecture", "maintenance"];
 const PROJECT_ROOT_MARKERS = ["package.json", ".git", "pnpm-workspace.yaml", "turbo.json", "nx.json"];
 
-function help(): string {
+function baseHelp(): string {
   return `I Got Dream ${DREAM_VERSION}\n\nUsage:\n  dream <command> [options]\n\nCommands:\n  inspect [--json]    Inspect a project without writing files\n  doctor              Check local Dream prerequisites and state\n  init --dry-run      Preview persistent Dream workspace creation\n  init                Create .dream state without overwriting existing state\n  status              Compare stored high-level truth with current project\n  audit               Run foundation-level checks\n  recall [--json]     Build a compact persistent context capsule\n  task start --type <kind> <description>  Lock intent for the current task\n  task show           Show the active intent lock\n  task clear          Clear the active intent lock\n  guard [--type <kind>] <paths...>        Evaluate proposed file paths\n  tokens estimate [--type <kind>] [--json]  Pre-assess possible context-token savings\n  tokens record --without <n> --with <n> [metadata]  Save measured A/B usage\n  tokens report [--json]                    Report measured token savings\n\nOptions:\n  --help, -h           Show help\n  --version, -v        Show version\n\nPrinciple: inspect before assuming.`;
+}
+
+function help(): string {
+  const providerCommands = [
+    "  setup              Choose ChatGPT or an API provider",
+    "  login              Sign in with a ChatGPT subscription",
+    "  logout             Disconnect the active AI provider",
+    "  provider           Show the active AI provider"
+  ].join("\n");
+  return baseHelp().replace("\n\nOptions:", `\n${providerCommands}\n\nOptions:`);
 }
 
 function explicitTaskType(args: string[]): TaskType | undefined {
@@ -56,6 +67,10 @@ function commandExists(command: string): boolean {
     "task",
     "guard",
     "tokens",
+    "setup",
+    "login",
+    "logout",
+    "provider",
     "help",
     "home",
     "exit",
@@ -85,6 +100,8 @@ function homeBanner(): string {
 
 async function printHome(): Promise<void> {
   const { root, detected } = await projectContext();
+  const provider = await loadProvider();
+  const connected = await providerReady(provider);
   let project = "No project detected in current directory.";
   let framework = "Not detected";
   let memory = "○ Not initialized";
@@ -116,6 +133,7 @@ async function printHome(): Promise<void> {
   console.log("Guardrails   ● Active");
   console.log(`Intent Lock  ${intent}`);
   console.log(`Token Data   ${tokenData}`);
+  console.log(`AI Provider  ${connected ? "â—" : "â—‹"} ${providerName(provider)}`);
   console.log("\n────────────────────────────────────────────\n");
 
   if (!detected) {
@@ -139,6 +157,23 @@ async function runCommand(args: string[]): Promise<number> {
   }
 
   const [command] = args;
+  if (command === "setup") {
+    await setupProvider();
+    return 0;
+  }
+  if (command === "login") {
+    await setupProvider("chatgpt");
+    return 0;
+  }
+  if (command === "logout") {
+    await disconnectProvider();
+    return 0;
+  }
+  if (command === "provider") {
+    const provider = await loadProvider();
+    console.log(`${providerName(provider)} - ${await providerReady(provider) ? "connected" : "not connected"}`);
+    return 0;
+  }
   if (command === "inspect") {
     const result = await inspectProject();
     console.log(args.includes("--json") ? JSON.stringify(result, null, 2) : formatInspection(result));
@@ -256,6 +291,10 @@ async function runCommand(args: string[]): Promise<number> {
 
 async function runHome(): Promise<void> {
   await printHome();
+  let provider = await loadProvider();
+  if (!provider) provider = await setupProvider();
+  if (!provider) return;
+  const agent = new DreamAgent(provider, process.cwd());
   const rl = createInterface({ input: (process as any).stdin, output: (process as any).stdout, prompt: "dream > " });
   for await (const line of rl) {
     const input = line.trim();
@@ -281,11 +320,24 @@ async function runHome(): Promise<void> {
       continue;
     }
     const parts = parseInput(input);
-    if (parts.length === 0 || !commandExists(parts[0] || "")) {
-      console.log("I did not understand that as a command.");
-      console.log("Try: inspect, status, recall, task start, guard, tokens, init, help, exit");
+    if (parts.length === 0) {
       rl.prompt();
       continue;
+    }
+    if (!commandExists(parts[0] || "")) {
+      try {
+        await agent.chat(input);
+      } catch (error) {
+        console.error(`Dream AI failed: ${error instanceof Error ? error.message : error}`);
+        console.log("Run `dream setup` to reconnect or choose another provider.");
+      }
+      rl.prompt();
+      continue;
+    }
+    if (parts[0] === "setup" || parts[0] === "login" || parts[0] === "logout") {
+      rl.close();
+      await runCommand(parts);
+      return runHome();
     }
     const code = await runCommand(parts);
     if (code !== 0) console.log(`Command returned exit code ${code}.`);
@@ -299,6 +351,12 @@ async function main(): Promise<void> {
   if (args.includes("--version") || args.includes("-v")) return void console.log(DREAM_VERSION);
   if (args.includes("--help") || args.includes("-h")) return void console.log(help());
   if (args.length === 0) return runHome();
+  if (!commandExists(args[0] || "")) {
+    let provider = await loadProvider();
+    if (!provider) provider = await setupProvider();
+    if (!provider) return;
+    return new DreamAgent(provider, process.cwd()).chat(args.join(" "));
+  }
   const code = await runCommand(args);
   if (code !== 0) (process as any).exit(code);
 }
