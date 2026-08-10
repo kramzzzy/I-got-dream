@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline/promises";
+import { spawn } from "node:child_process";
 import process from "node:process";
 import path from "node:path";
 import { audit, doctor, formatInspection, init, initDryRun, recall, status } from "./cli/commands.js";
@@ -27,6 +28,7 @@ function help(): string {
     "  logout             Disconnect the active AI provider",
     "  provider           Show the active AI provider",
     "  model [id|default] Show or change the active AI model",
+    "  update             Install the newest Dream release",
     "  skill install      Install Dream Design into .agents/skills",
     "  skill path         Show the project skill destination"
   ].join("\n");
@@ -41,6 +43,7 @@ function slashHelp(): string {
     "  /model                    Show the active model",
     "  /model <model-id>         Change the active model",
     "  /model default            Use the provider default model",
+    "  /update                   Install the newest Dream release",
     "  /provider                 Show the connected provider",
     "  /setup                    Connect or change AI provider",
     "  /status                   Show project status",
@@ -95,6 +98,7 @@ function commandExists(command: string): boolean {
     "logout",
     "provider",
     "model",
+    "update",
     "skill",
     "help",
     "home",
@@ -109,6 +113,25 @@ async function projectContext() {
   const root = await findProjectRoot(cwd);
   const detected = root !== cwd || (await exists(path.join(cwd, "package.json"))) || (await exists(path.join(cwd, ".git")));
   return { root, detected };
+}
+
+function updateDream(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    console.log(`Updating Dream v${DREAM_VERSION}...\n`);
+    const child = spawn("powershell.exe", [
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-Command",
+      "irm https://raw.githubusercontent.com/kramzzzy/I-got-dream/main/install.ps1 | iex"
+    ], { stdio: "inherit", windowsHide: false });
+    child.once("error", reject);
+    child.once("exit", (code) => {
+      const result = code ?? 1;
+      if (result === 0) console.log("\nDream updated. Type `/exit`, then run `dream` again.");
+      resolve(result);
+    });
+  });
 }
 
 function homeBanner(): string {
@@ -224,6 +247,7 @@ async function runCommand(args: string[]): Promise<number> {
     console.log(`Model changed to: ${providerModel(updated)}`);
     return 0;
   }
+  if (command === "update") return updateDream();
   if (command === "inspect") {
     const result = await inspectProject();
     console.log(args.includes("--json") ? JSON.stringify(result, null, 2) : formatInspection(result));
