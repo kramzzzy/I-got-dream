@@ -47,6 +47,39 @@ const DEFAULT_MODELS: Record<Exclude<ProviderId, "chatgpt">, string> = {
   openrouter: "openai/gpt-5.6"
 };
 
+const DREAM_WORKING_MESSAGES = [
+  "Dreaming your idea into shape",
+  "Following the spark of your imagination",
+  "Turning desire into direction",
+  "Building toward the vision in your mind",
+  "Giving your idea a place to begin",
+  "Dreaming in code",
+  "Reaching for the version you imagined",
+  "Making your next possibility real"
+];
+
+function startDreamAnimation(): () => void {
+  const message = DREAM_WORKING_MESSAGES[Math.floor(Math.random() * DREAM_WORKING_MESSAGES.length)]!;
+  const frames = ["✦", "✧", "⋆", "✧"];
+  let frame = 0;
+
+  if (!(process as any).stdout.isTTY) {
+    console.log(`\n✦ ${message}...\n`);
+    return () => undefined;
+  }
+
+  const render = () => {
+    (process as any).stdout.write(`\r\u001b[2K${frames[frame % frames.length]} ${message}...`);
+    frame += 1;
+  };
+  render();
+  const timer = setInterval(render, 180);
+  return () => {
+    clearInterval(timer);
+    (process as any).stdout.write("\r\u001b[2K");
+  };
+}
+
 function codexCliPath(): string {
   const require = createRequire(import.meta.url);
   const packageFile = require.resolve("@openai/codex/package.json");
@@ -233,8 +266,14 @@ export class DreamAgent {
         ...(this.config.model ? { model: this.config.model } : {})
       });
     }
-    console.log("\nDream is working...\n");
-    const result = await this.codexThread.run(prompt);
+    (process as any).stdout.write("\n");
+    const stopAnimation = startDreamAnimation();
+    let result;
+    try {
+      result = await this.codexThread.run(prompt);
+    } finally {
+      stopAnimation();
+    }
     console.log(result.finalResponse || "Dream completed the request.");
     console.log();
   }

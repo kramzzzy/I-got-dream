@@ -4,7 +4,7 @@
 
 I Got Dream is a local-first human–AI creation system. Dream is being built to understand human desire, preserve project truth, coordinate AI execution, and protect real code through explicit architecture and safety boundaries.
 
-## Alpha 0.1.0-alpha.13 - Active Model Home Status
+## Alpha 0.1.0-alpha.14 - Dreaming Status Animation
 
 Implemented:
 - read-only project inspection, status, recall, doctor, and audit
@@ -59,7 +59,7 @@ or
 .\install.ps1
 ```
 
-Optional: `install.cmd 0.1.0-alpha.13` if you want to target a specific version.
+Optional: `install.cmd 0.1.0-alpha.14` if you want to target a specific version.
 
 ### Uninstall
 
